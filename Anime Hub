@@ -1,0 +1,93 @@
+package com.animehub;
+
+import android.os.Bundle;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import androidx.appcompat.app.AppCompatActivity;
+
+public class MainActivity extends AppCompatActivity {
+    private WebView webView;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        webView = new WebView(this);
+        setContentView(webView);
+
+        WebSettings ws = webView.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+
+        webView.setWebViewClient(new WebViewClient());
+
+        // HTML + JS do PWA embutido
+        String html = "<!DOCTYPE html>\n" +
+                "<html lang='pt-BR'>\n" +
+                "<head>\n" +
+                "<meta charset='UTF-8'>\n" +
+                "<meta name='viewport' content='width=device-width, initial-scale=1.0'>\n" +
+                "<title>Super Anime Hub</title>\n" +
+                "<style>\n" +
+                "body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;}\n" +
+                "header{background:#ff5500;padding:15px;text-align:center;font-size:24px;font-weight:bold;}\n" +
+                "#searchBox{width:90%;padding:10px;margin:20px auto;display:block;font-size:16px;border-radius:5px;}\n" +
+                ".result{background:#222;margin:15px;padding:15px;border-radius:10px;display:flex;gap:15px;align-items:flex-start;}\n" +
+                ".result img{width:120px;border-radius:8px;}\n" +
+                ".info{flex:1;}\n" +
+                ".info h3{margin:0 0 10px;color:#ff8800;}\n" +
+                ".watch{margin-top:10px;display:inline-block;background:#ff5500;color:#fff;padding:10px;border-radius:8px;text-decoration:none;font-weight:bold;}\n" +
+                ".watch:hover{background:#ff7700;}\n" +
+                "</style>\n" +
+                "</head>\n" +
+                "<body>\n" +
+                "<header>Super Anime Hub</header>\n" +
+                "<input type='text' id='searchBox' placeholder='Digite o nome do anime...'>\n" +
+                "<div id='results'></div>\n" +
+                "<script>\n" +
+                "// Banco de animes com links legais\n" +
+                "const animeData=[\n" +
+                "  {title:'Naruto',sources:[{name:'Pluto TV',url:'https://pluto.tv/en/on-demand/series/naruto'}]},\n" +
+                "  {title:'Sailor Moon',sources:[{name:'Tubi',url:'https://tubitv.com/series/300000004/sailor-moon'},{name:'RetroCrush',url:'https://www.retrocrush.tv/series/300000005/sailor-moon'}]},\n" +
+                "  {title:'Hunter x Hunter',sources:[{name:'Tubi',url:'https://tubitv.com/series/300000007/hunter-x-hunter'}]},\n" +
+                "  {title:'JoJo''s Bizarre Adventure',sources:[{name:'Tubi',url:'https://tubitv.com/series/300000008/jojos-bizarre-adventure'}]}\n" +
+                "];\n" +
+                "\n" +
+                "const searchBox=document.getElementById('searchBox');\n" +
+                "const resultsDiv=document.getElementById('results');\n" +
+                "\n" +
+                "searchBox.addEventListener('keyup',async()=>{\n" +
+                "  const query=searchBox.value;\n" +
+                "  if(query.length<3) return;\n" +
+                "\n" +
+                "  resultsDiv.innerHTML='';\n" +
+                "\n" +
+                "  for(const anime of animeData){\n" +
+                "    if(anime.title.toLowerCase().includes(query.toLowerCase())){\n" +
+                "      // Busca AniList API para capas e descrição\n" +
+                "      const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},\n" +
+                "      body:JSON.stringify({query:`query ($search:String){Media(search:$search,type:ANIME){title{romaji}coverImage{medium}description(asHtml:false)}}`,variables:{search:anime.title}})});\n" +
+                "      const data=await res.json();\n" +
+                "      const ani=data.data.Media;\n" +
+                "      let linksHTML='';\n" +
+                "      anime.sources.forEach(src=>{linksHTML+=`<a class='watch' href='${src.url}' target='_blank'>▶ Assistir no ${src.name}</a><br>`;});\n" +
+                "      resultsDiv.innerHTML+=`\n" +
+                "        <div class='result'>\n" +
+                "          <img src='${ani.coverImage.medium}'>\n" +
+                "          <div class='info'>\n" +
+                "            <h3>${ani.title.romaji}</h3>\n" +
+                "            <p>${ani.description?ani.description.substring(0,250)+'...':'Sem descrição'}</p>\n" +
+                "            ${linksHTML}\n" +
+                "          </div>\n" +
+                "        </div>`;\n" +
+                "    }\n" +
+                "  }\n" +
+                "});\n" +
+                "</script>\n" +
+                "</body>\n" +
+                "</html>";
+
+        webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+    }
+}
